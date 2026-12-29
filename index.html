@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LOT331</title>
+<meta name="description" content="LOT331">
+<meta name="theme-color" content="#080808">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23080808'/%3E%3Cpath d='M1 7h3v14h27v3H1zM5 7h9v13h-9v-3h6v-2h-4v-3h4v-2h-6zM15 7h9v13h-9v-3h6v-2h-4v-3h4v-2h-6zM25 7h6v13h-3V10h-3z' fill='%23f3f2ee'/%3E%3C/svg%3E">
+<!--
+  Motion: Bold. Decisive (.2,0,0,1) moves, straight paths, zero overshoot.
+  Primary: the L draws the boundary of the lot, then 331 rises inside it. Secondary: the footer fades in.
+  Ambient: every few seconds a gap walks the boundary, and each digit rolls over as it passes underneath.
+  The markup is the finished logo, so it still shows without JavaScript or with reduced motion.
+-->
+<style>
+  :root { --bg:#080808; --fg:#f3f2ee; --dim:#85847c; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; }
+  body { background:var(--bg); color:var(--fg); display:grid; place-items:center; overflow:hidden; }
+  button { display:block; padding:0; border:0; background:none; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible { outline:2px solid var(--dim); outline-offset:24px; }
+  svg { display:block; }
+  .logo { width:max(180px,min(36vw,340px,48vh)); height:auto; fill:none; stroke:currentColor; stroke-width:34; stroke-miterlimit:10; }
+  #gap { stroke:var(--bg); stroke-width:36; stroke-dasharray:34 1000; stroke-dashoffset:35; }
+  footer { position:fixed; left:0; right:0; bottom:calc(28px + env(safe-area-inset-bottom)); text-align:center; color:var(--dim);
+           font:500 12px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:.04em; }
+</style>
+</head>
+<body>
+<h1>
+  <button id="logo" type="button" aria-label="LOT331">
+    <svg class="logo" viewBox="0 0 324 188" aria-hidden="true">
+      <defs>
+        <path id="three" d="M0 17H83V123H0M18 70H83"/>
+        <path id="one" d="M0 17H35V140"/>
+      </defs>
+      <path id="edge" d="M17 0V171H324"/>
+      <path id="gap" d="M17 0V171H324"/>
+      <!-- each digit is clipped by its own viewport; the copy below it is what rolls in -->
+      <svg x="48" width="100" height="140" overflow="hidden"><g class="digit"><use href="#three"/><use href="#three" y="150"/></g></svg>
+      <svg x="160" width="100" height="140" overflow="hidden"><g class="digit"><use href="#three"/><use href="#three" y="150"/></g></svg>
+      <svg x="272" width="52" height="140" overflow="hidden"><g class="digit"><use href="#one"/><use href="#one" y="150"/></g></svg>
+    </svg>
+  </button>
+</h1>
+<footer id="foot">© <span id="year">2026</span> LOT331</footer>
+<script>
+  const $ = id => document.getElementById(id);
+  const digits = [...document.querySelectorAll('.digit')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const EASE = 'cubic-bezier(.2,0,0,1)', REST = 4500;
+  const LENGTH = 478, GAP = 34, WALK = 1900;          // boundary length and gap size in SVG units, walk time in ms
+  const CENTRES = [98, 210, 298];                      // x centre of each digit
+  let anims = [], timer;
+
+  $('year').textContent = new Date().getFullYear();
+
+  const move = (el, frames, duration, delay = 0, easing = EASE) => {
+    const a = el.animate(frames, { duration, delay, easing, fill: 'backwards' });
+    anims.push(a); return a;
+  };
+  const stop = () => { clearTimeout(timer); anims.forEach(a => a.cancel()); anims = []; };
+  const rest = () => { timer = setTimeout(walk, REST); };
+
+  function enter() {
+    stop();
+    if (reduced.matches) return;
+    move($('edge'), [{ strokeDasharray: `${LENGTH} ${LENGTH}`, strokeDashoffset: LENGTH }, { strokeDasharray: `${LENGTH} ${LENGTH}`, strokeDashoffset: 0 }], 1000, 250);
+    digits.forEach((d, i) => { move(d, [{ transform: 'translateY(150px)' }, { transform: 'translateY(0)' }], 720, 680 + i * 80).onfinish = i === 2 ? rest : null; });
+  }
+
+  function walk() {
+    anims = [];
+    if (document.hidden) return rest();
+    move($('gap'), [{ strokeDashoffset: GAP }, { strokeDashoffset: -LENGTH }], WALK, 0, 'linear').onfinish = rest;
+    // start each roll just before the gap reaches the middle of that digit
+    digits.forEach((d, i) => move(d, [{ transform: 'translateY(0)' }, { transform: 'translateY(-150px)' }], 640, (154 + CENTRES[i] + GAP / 2) / (LENGTH + GAP) * WALK - 120));
+  }
+
+  $('logo').onclick = enter;
+  reduced.onchange = enter;
+  enter();
+  if (!reduced.matches) $('foot').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800, delay: 1400, easing: 'ease-out', fill: 'backwards' });
+</script>
+</body>
+</html>
